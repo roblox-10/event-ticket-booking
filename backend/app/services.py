@@ -32,3 +32,47 @@ def book_tickets(db: Session, user: User, event: Event, tickets: int) -> Booking
     db.add(booking)
     db.commit()
     return booking
+
+
+def cancel_booking(db: Session, booking: Booking) -> Booking:
+    if booking.event.starts_at <= utc_now():
+        raise BookingError("Event has already started")
+
+    # Only a confirmed booking changes, so seats are returned at most once.
+    result = db.execute(
+        update(Booking)
+        .where(Booking.id == booking.id, Booking.status == "confirmed")
+        .values(status="cancelled")
+    )
+    if result.rowcount == 0:
+        raise BookingError("Booking is already cancelled")
+
+    db.execute(
+        update(Event)
+        .where(Event.id == booking.event_id)
+        .values(seats_available=Event.seats_available + booking.tickets)
+    )
+    db.commit()
+    return booking
+
+
+def cancel_booking(db: Session, booking: Booking) -> Booking:
+    if booking.event.starts_at <= utc_now():
+        raise BookingError("Event has already started")
+
+    # Only a confirmed booking changes, so seats are returned at most once.
+    result = db.execute(
+        update(Booking)
+        .where(Booking.id == booking.id, Booking.status == "confirmed")
+        .values(status="cancelled")
+    )
+    if result.rowcount == 0:
+        raise BookingError("Booking is already cancelled")
+
+    db.execute(
+        update(Event)
+        .where(Event.id == booking.event_id)
+        .values(seats_available=Event.seats_available + booking.tickets)
+    )
+    db.commit()
+    return booking
