@@ -1,11 +1,16 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import admin_user, current_user
 from app.models import Event
 from app.schemas import EventIn, EventOut
+from app.time import to_naive_utc, utc_now
 
 # Every event route requires a logged-in user.
 router = APIRouter(
@@ -27,3 +32,42 @@ def add_event(data: EventIn, db: Session = Depends(get_db)):
     db.add(event)
     db.commit()
     return event
+
+
+def upcoming_events():
+    return select(Event).where(Event.starts_at > utc_now()).order_by(Event.starts_at)
+
+
+@router.get("", response_model=list[EventOut])
+def list_events(db: Session = Depends(get_db)):
+    return db.scalars(upcoming_events()).all()
+
+
+@router.get("/search", response_model=list[EventOut])
+def search_events(
+    name: Optional[str] = None,
+    venue: Optional[str] = None,
+    category: Optional[str] = None,
+    date_from: Optional[datetime] = None,
+    date_to: Optional[datetime] = None,
+    min_price: Optional[Decimal] = None,
+    max_price: Optional[Decimal] = None,
+    db: Session = Depends(get_db),
+):
+    """Filter upcoming events. All filters are optional and combine with AND."""
+    query = upcoming_events()
+    if name:
+        query = query.where(func.lower(Event.name).contains(name.lower(), autoescape=True))
+    if venue:
+        query = query.where(func.lower(Event.venue).contains(venue.lower(), autoescape=True))
+    if category:
+        query = query.where(Event.category == category.lower())
+    if date_from:
+        query = query.where(Event.starts_at >= to_naive_utc(date_from))
+    if date_to:
+        query = query.where(Event.starts_at <= to_naive_utc(date_to))
+    if min_price is not None:
+        query = query.where(Event.price >= min_price)
+    if max_price is not None:
+        query = query.where(Event.price <= max_price)
+    return db.scalars(query).all()
