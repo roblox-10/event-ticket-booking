@@ -18,8 +18,16 @@ router = APIRouter(
 )
 
 
-def ensure_code_is_free(db: Session, code: str) -> None:
-    if db.scalar(select(Event).where(Event.code == code)):
+def get_event_or_404(event_id: int, db: Session = Depends(get_db)) -> Event:
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(404, "Event not found")
+    return event
+
+
+def ensure_code_is_free(db: Session, code: str, own_id: Optional[int] = None) -> None:
+    existing = db.scalar(select(Event).where(Event.code == code))
+    if existing and existing.id != own_id:
         raise HTTPException(409, "Event code already exists")
 
 
@@ -71,3 +79,26 @@ def search_events(
     if max_price is not None:
         query = query.where(Event.price <= max_price)
     return db.scalars(query).all()
+
+
+@router.put(
+    "/{event_id}", response_model=EventOut, dependencies=[Depends(admin_user)]
+)
+def update_event(
+    data: EventIn,
+    event: Event = Depends(get_event_or_404),
+    db: Session = Depends(get_db),
+):
+    ensure_code_is_free(db, data.code, own_id=event.id)
+    for field, value in data.model_dump().items():
+        setattr(event, field, value)
+    db.commit()
+    return event
+
+
+@router.delete("/{event_id}", status_code=204, dependencies=[Depends(admin_user)])
+def delete_event(
+    event: Event = Depends(get_event_or_404), db: Session = Depends(get_db)
+):
+    db.delete(event)
+    db.commit()
