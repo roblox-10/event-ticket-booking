@@ -21,3 +21,9 @@ def current_user(
     if user is None:
         raise HTTPException(401, "Please log in")
     return user
+
+
+def admin_user(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Admin access required")
+    return user

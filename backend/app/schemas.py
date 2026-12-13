@@ -1,4 +1,21 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StrictInt,
+    StringConstraints,
+    field_serializer,
+    field_validator,
+)
+from typing_extensions import Annotated
+
+from app.time import to_naive_utc
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
 
 class UserCreate(BaseModel):
@@ -22,3 +39,49 @@ class LoginRequest(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class EventIn(BaseModel):
+    code: Text
+    name: Text
+    venue: Text
+    category: Text
+    starts_at: datetime
+    price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    seats_available: StrictInt = Field(ge=0, le=1_000_000)
+
+    @field_validator("code")
+    @classmethod
+    def normalise_code(cls, value: str) -> str:
+        return value.upper()
+
+    @field_validator("category")
+    @classmethod
+    def normalise_category(cls, value: str) -> str:
+        return value.lower()
+
+    @field_validator("starts_at")
+    @classmethod
+    def store_as_utc(cls, value: datetime) -> datetime:
+        return to_naive_utc(value)
+
+
+class EventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+    price: Decimal
+    seats_available: int
+
+    @field_serializer("starts_at")
+    def mark_as_utc(self, value: datetime) -> str:
+        return value.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+
+    @field_serializer("price")
+    def price_as_number(self, value: Decimal) -> float:
+        return float(value)
