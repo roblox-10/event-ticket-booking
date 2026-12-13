@@ -95,3 +95,51 @@ def test_search_by_date_range(client, user_headers, create_event):
     response = client.get("/api/events/search", params=params, headers=user_headers)
 
     assert codes(response) == ["LATER"]
+
+
+def test_admin_can_update_an_event(client, admin_headers, create_event):
+    event = create_event()
+    changed = event_data(name="Jazz Night", price=250)
+
+    response = client.put(
+        f"/api/events/{event['id']}", json=changed, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    assert (response.json()["name"], response.json()["price"]) == ("Jazz Night", 250)
+
+
+def test_update_cannot_take_another_events_code(client, admin_headers, create_event):
+    create_event(code="FIRST")
+    second = create_event(code="SECOND")
+
+    response = client.put(
+        f"/api/events/{second['id']}",
+        json=event_data(code="first"),
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 409
+
+
+def test_admin_can_delete_an_event(client, admin_headers, create_event):
+    event = create_event()
+
+    response = client.delete(f"/api/events/{event['id']}", headers=admin_headers)
+
+    assert response.status_code == 204
+    assert codes(client.get("/api/events", headers=admin_headers)) == []
+
+
+def test_update_and_delete_are_admin_only(client, user_headers, create_event):
+    url = f"/api/events/{create_event()['id']}"
+
+    assert client.put(url, json=event_data(), headers=user_headers).status_code == 403
+    assert client.delete(url, headers=user_headers).status_code == 403
+
+
+def test_update_or_delete_unknown_event_is_not_found(client, admin_headers):
+    url = "/api/events/999"
+
+    assert client.put(url, json=event_data(), headers=admin_headers).status_code == 404
+    assert client.delete(url, headers=admin_headers).status_code == 404
