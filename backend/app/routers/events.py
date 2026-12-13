@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import admin_user, current_user
-from app.models import Event
-from app.schemas import EventIn, EventOut
+from app.models import Event, User
+from app.schemas import BookingIn, BookingOut, EventIn, EventOut
+from app.services import book_tickets
 from app.time import to_naive_utc, utc_now
 
 # Every event route requires a logged-in user.
@@ -102,3 +103,13 @@ def delete_event(
 ):
     db.delete(event)
     db.commit()
+
+
+@router.post("/{event_id}/book", response_model=BookingOut, status_code=201)
+def book_event(
+    data: BookingIn,
+    event: Event = Depends(get_event_or_404),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    return book_tickets(db, user, event, data.tickets)

@@ -15,6 +15,12 @@ from typing_extensions import Annotated
 
 from app.time import to_naive_utc
 
+
+
+def iso_utc(value: datetime) -> str:
+    return value.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
 
@@ -80,8 +86,32 @@ class EventOut(BaseModel):
 
     @field_serializer("starts_at")
     def mark_as_utc(self, value: datetime) -> str:
-        return value.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+        return iso_utc(value)
 
     @field_serializer("price")
     def price_as_number(self, value: Decimal) -> float:
+        return float(value)
+
+
+class BookingIn(BaseModel):
+    tickets: StrictInt = Field(ge=1)
+
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    event: EventOut
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
+
+    @field_serializer("booked_at")
+    def mark_as_utc(self, value: datetime) -> str:
+        return iso_utc(value)
+
+    @field_serializer("total_price")
+    def total_as_number(self, value: Decimal) -> float:
         return float(value)
