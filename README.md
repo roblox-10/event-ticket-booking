@@ -90,7 +90,7 @@ Claude (Anthropic), used as a chat and coding agent.
 Every commit made with AI help lists Claude as co-author. The chat history is in `prompts/`.
 
 ### Reflection
-_TODO (write in your own words): ### Reflection
+_TODO (write in your own words):
 
-AI helped me complete the project faster by assisting with the backend and frontend development, writing test cases, and resolving errors. Initially, I faced challenges with Git installation, Python version compatibility, and connecting the frontend with the backend. Through this process, I learned about Test-Driven Development (TDD), the Red-Green testing cycle, and working with FastAPI, React, and MongoDB. I also understood the importance of reviewing and testing AI-generated code. In future projects, I would like to independently handle project planning, implementation, and debugging while using AI mainly for guidance.
+AI helped me complete the project faster by assisting with the backend and frontend development, writing test cases, and resolving errors. Initially, I faced challenges with Git installation, Python version compatibility, and connecting the frontend with the backend. Through this process, I learned about Test-Driven Development (TDD), the Red-Green testing cycle, and working with FastAPI, React, and SQLite. I also understood the importance of reviewing and testing AI-generated code. In future projects, I would like to independently handle project planning, implementation, and debugging while using AI mainly for guidance.
 
