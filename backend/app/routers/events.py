@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import admin_user, current_user
-from app.models import Event, User
-from app.schemas import BookingIn, BookingOut, EventIn, EventOut
+from app.models import Booking, Event, User
+from app.schemas import BookingIn, BookingOut, EventIn, EventOut, SeatsIn
 from app.services import book_tickets
 from app.time import to_naive_utc, utc_now
 
@@ -101,6 +101,9 @@ def update_event(
 def delete_event(
     event: Event = Depends(get_event_or_404), db: Session = Depends(get_db)
 ):
+    # Booking records must survive, so a booked event stays.
+    if db.scalar(select(Booking.id).where(Booking.event_id == event.id).limit(1)):
+        raise HTTPException(409, "Event has bookings and cannot be deleted")
     db.delete(event)
     db.commit()
 
@@ -113,3 +116,18 @@ def book_event(
     db: Session = Depends(get_db),
 ):
     return book_tickets(db, user, event, data.tickets)
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventOut,
+    dependencies=[Depends(admin_user)],
+)
+def add_seats(
+    data: SeatsIn,
+    event: Event = Depends(get_event_or_404),
+    db: Session = Depends(get_db),
+):
+    event.seats_available = Event.seats_available + data.seats
+    db.commit()
+    return event

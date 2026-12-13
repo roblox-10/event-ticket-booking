@@ -115,3 +115,7 @@ class BookingOut(BaseModel):
     @field_serializer("total_price")
     def total_as_number(self, value: Decimal) -> float:
         return float(value)
+
+
+class SeatsIn(BaseModel):
+    seats: StrictInt = Field(ge=1, le=1_000_000)
