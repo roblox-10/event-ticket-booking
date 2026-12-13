@@ -61,3 +61,12 @@ def test_protected_route_rejects_missing_or_invalid_token():
     assert client.get("/api/auth/me").status_code == 401
     bad = {"Authorization": "Bearer not-a-token"}
     assert client.get("/api/auth/me", headers=bad).status_code == 401
+
+
+def test_register_rejects_password_longer_than_72_bytes():
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "asha@example.com", "password": "é" * 40},
+    )
+
+    assert response.status_code == 422
