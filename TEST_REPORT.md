@@ -76,7 +76,7 @@ app/__init__.py               0      0   100%
 app/create_admin.py          22      5    77%
 app/database.py              11      4    64%
 app/dependencies.py          18      0   100%
-app/main.py                  14      0   100%
+app/main.py                  13      0   100%
 app/models.py                33      0   100%
 app/money.py                 10      0   100%
 app/routers/__init__.py       0      0   100%
@@ -85,11 +85,11 @@ app/routers/bookings.py      21      0   100%
 app/routers/events.py        73      0   100%
 app/schemas.py               83      0   100%
 app/security.py              21      0   100%
-app/services.py              33      8    76%
+app/services.py              24      0   100%
 app/time.py                   7      1    86%
 ---------------------------------------------
-TOTAL                       374     18    95%
-======================== 50 passed, 1 warning in 35.72s ========================
+TOTAL                       364     10    97%
+======================== 50 passed, 1 warning in 35.66s ========================
 ```
 
 ## Frontend (Vitest)

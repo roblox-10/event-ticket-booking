@@ -11,7 +11,6 @@ app = FastAPI(title="Event Ticket Booking API")
 app.include_router(auth.router)
 app.include_router(events.router)
 app.include_router(bookings.router)
-app.include_router(bookings.router)
 
 
 @app.exception_handler(BookingError)
