@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from tests.conftest import event_data
@@ -39,3 +41,57 @@ def test_invalid_event_details_are_rejected(client, admin_headers, field, value)
     response = client.post("/api/events", json=body, headers=admin_headers)
 
     assert response.status_code == 422
+
+
+def days_from_now(days):
+    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+
+
+def codes(response):
+    assert response.status_code == 200, response.text
+    return [event["code"] for event in response.json()]
+
+
+def test_list_shows_only_upcoming_events_soonest_first(client, user_headers, create_event):
+    create_event(code="LATER", starts_at=days_from_now(20))
+    create_event(code="SOON", starts_at=days_from_now(2))
+    create_event(code="OLD", starts_at=days_from_now(-2))
+
+    assert codes(client.get("/api/events", headers=user_headers)) == ["SOON", "LATER"]
+
+
+def test_listing_requires_login(client):
+    assert client.get("/api/events").status_code == 401
+
+
+@pytest.mark.parametrize(
+    "params, expected",
+    [
+        ({"name": "rock"}, ["ROCK1"]),
+        ({"venue": "hall"}, ["TECH1"]),
+        ({"category": "Conference"}, ["TECH1"]),
+        ({"min_price": 1000}, ["TECH1"]),
+        ({"max_price": 499.5}, ["ROCK1"]),
+        ({"name": "%"}, []),
+    ],
+)
+def test_search_filters_events(client, user_headers, create_event, params, expected):
+    create_event()
+    create_event(
+        code="TECH1", name="Dev Summit", venue="Expo Hall",
+        category="conference", price=1500,
+    )
+
+    response = client.get("/api/events/search", params=params, headers=user_headers)
+
+    assert codes(response) == expected
+
+
+def test_search_by_date_range(client, user_headers, create_event):
+    create_event(code="SOON", starts_at=days_from_now(2))
+    create_event(code="LATER", starts_at=days_from_now(20))
+    params = {"date_from": days_from_now(10), "date_to": days_from_now(30)}
+
+    response = client.get("/api/events/search", params=params, headers=user_headers)
+
+    assert codes(response) == ["LATER"]
