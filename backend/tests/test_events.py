@@ -143,3 +143,43 @@ def test_update_or_delete_unknown_event_is_not_found(client, admin_headers):
 
     assert client.put(url, json=event_data(), headers=admin_headers).status_code == 404
     assert client.delete(url, headers=admin_headers).status_code == 404
+
+
+def test_admin_can_add_seats(client, admin_headers, create_event):
+    event = create_event(seats_available=5)
+
+    response = client.post(
+        f"/api/events/{event['id']}/add-seats",
+        json={"seats": 50},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["seats_available"] == 55
+
+
+@pytest.mark.parametrize("seats", [0, -5, 2.5])
+def test_added_seats_must_be_a_positive_whole_number(
+    client, admin_headers, create_event, seats
+):
+    url = f"/api/events/{create_event()['id']}/add-seats"
+
+    response = client.post(url, json={"seats": seats}, headers=admin_headers)
+
+    assert response.status_code == 422
+
+
+def test_only_admins_can_add_seats(client, user_headers, create_event):
+    url = f"/api/events/{create_event()['id']}/add-seats"
+
+    assert client.post(url, json={"seats": 5}, headers=user_headers).status_code == 403
+
+
+def test_event_with_bookings_cannot_be_deleted(client, admin_headers, create_event):
+    url = f"/api/events/{create_event()['id']}"
+    client.post(f"{url}/book", json={"tickets": 1}, headers=admin_headers)
+
+    response = client.delete(url, headers=admin_headers)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Event has bookings and cannot be deleted"
