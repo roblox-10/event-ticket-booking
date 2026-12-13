@@ -28,6 +28,13 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)
 
+    @field_validator("password")
+    @classmethod
+    def fits_bcrypt(cls, value: str) -> str:
+        if len(value.encode()) > 72:
+            raise ValueError("Password is too long")
+        return value
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
